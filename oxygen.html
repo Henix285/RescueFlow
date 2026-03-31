@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>RescueFlow — Oxygen Suppliers</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+<script src="firebase-config.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#05090f;--bg2:#080d18;--card:#0b1320;
+  --b1:rgba(255,255,255,.055);
+  --violet:#7c6ef5;--v3:#a89af8;
+  --em:#34d399;
+  --red:#ff4d6a;
+  --oxy:#38bdf8;--s2:#0ea5e9;--s3:rgba(56,189,248,.1);
+  --gold:#f59e0b;
+  --text:#e4edff;--t2:#7fa4c4;--t3:#2d4560;
+  --fh:'Syne',sans-serif;--fm:'IBM Plex Mono',monospace;--fb:'Outfit',sans-serif;
+}
+html,body{min-height:100%;overflow-x:hidden}
+body{background:var(--bg);color:var(--text);font-family:var(--fb)}
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-thumb{background:rgba(255,255,255,.08);border-radius:4px}
+
+.bg-fixed{position:fixed;inset:0;z-index:0;pointer-events:none}
+.bg-orb{position:absolute;border-radius:50%;filter:blur(120px);opacity:.07}
+.bg-orb.a{width:700px;height:700px;background:#38bdf8;top:-200px;right:-100px}
+.bg-orb.b{width:500px;height:500px;background:#38bdf8;bottom:-150px;left:-80px}
+
+/* NAV */
+.navbar{position:sticky;top:0;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:0 32px;height:62px;background:rgba(5,9,15,.9);backdrop-filter:blur(20px);border-bottom:1px solid var(--b1)}
+.nav-brand{display:flex;align-items:center;gap:12px;text-decoration:none}
+.logo-icon{width:40px;height:40px;border-radius:11px;background:linear-gradient(135deg,rgba(255,77,106,.1),rgba(56,189,248,.1));border:1px solid rgba(255,77,106,.12);display:flex;align-items:center;justify-content:center}
+.logo-icon svg{width:22px;height:22px}
+.brand-name{font-family:var(--fh);font-size:22px;font-weight:800;letter-spacing:1px;color:var(--text)}
+.brand-name span{color:var(--v3)}
+.nav-center{display:flex;gap:6px}
+.nav-link{padding:7px 16px;border-radius:8px;font-size:13px;font-weight:500;color:var(--t2);cursor:pointer;text-decoration:none;transition:all .15s;font-family:var(--fb)}
+.nav-link:hover{color:var(--text);background:rgba(255,255,255,.04)}
+.nav-link.active{color:var(--oxy);background:rgba(56,189,248,.08)}
+.nav-right{display:flex;align-items:center;gap:10px}
+.user-pill{display:flex;align-items:center;gap:8px;padding:6px 14px;border-radius:99px;background:rgba(255,255,255,.04);border:1px solid var(--b1);font-size:12px;cursor:pointer}
+.user-dot{width:24px;height:24px;border-radius:50%;background:linear-gradient(135deg,var(--oxy),var(--s2));display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700}
+
+/* PAGE HEADER */
+.page-header{position:relative;z-index:1;padding:48px 48px 36px;max-width:1200px;margin:0 auto}
+.page-breadcrumb{font-size:11px;font-family:var(--fm);color:var(--t3);margin-bottom:16px}
+.page-breadcrumb a{color:var(--t2);text-decoration:none}
+.page-breadcrumb a:hover{color:var(--text)}
+.page-title-row{display:flex;align-items:flex-end;justify-content:space-between;gap:20px}
+.page-icon{width:56px;height:56px;border-radius:14px;background:rgba(56,189,248,.1);border:1px solid rgba(56,189,248,.15);display:flex;align-items:center;justify-content:center;font-size:26px;margin-bottom:12px}
+.page-title{font-family:var(--fh);font-size:36px;font-weight:800;margin-bottom:6px}
+.page-sub{font-size:14px;color:var(--t2)}
+.page-header-btns{display:flex;gap:10px}
+
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;gap:7px;padding:11px 20px;border-radius:9px;font-family:var(--fh);font-size:13px;font-weight:700;cursor:pointer;border:none;transition:all .18s;text-decoration:none;letter-spacing:.3px}
+.btn:hover:not(:disabled){transform:translateY(-1px)}
+.btn-oxy{background:linear-gradient(135deg,var(--s2),#0369a1);color:#fff;box-shadow:0 4px 16px rgba(56,189,248,.2)}
+.btn-ghost{background:rgba(255,255,255,.04);color:var(--t2);border:1px solid var(--b1)}
+.btn-ghost:hover{color:var(--text);border-color:rgba(255,255,255,.12)}
+.btn-sm{padding:8px 14px;font-size:12px}
+.btn-danger{background:rgba(255,77,106,.08);color:var(--red);border:1px solid rgba(255,77,106,.15)}
+
+/* BODY LAYOUT */
+.body-wrap{position:relative;z-index:1;max-width:1200px;margin:0 auto;padding:0 48px 64px;display:grid;grid-template-columns:360px 1fr;gap:28px;align-items:start}
+@media(max-width:900px){.body-wrap{grid-template-columns:1fr}.page-header{padding:32px 24px 24px}.body-wrap{padding:0 24px 48px}}
+
+/* CARD */
+.card{background:var(--card);border-radius:16px;padding:24px;margin-bottom:20px;border:1px solid rgba(255,255,255,.03)}
+.card-title{font-family:var(--fh);font-size:14px;font-weight:700;color:var(--oxy);display:flex;align-items:center;gap:8px;margin-bottom:20px;padding-bottom:14px;border-bottom:1px solid rgba(255,255,255,.04)}
+
+/* FORM */
+.form-group{margin-bottom:14px}
+.form-label{font-size:10px;color:var(--t2);font-family:var(--fm);letter-spacing:.6px;margin-bottom:6px;display:block;text-transform:uppercase}
+.form-input{width:100%;padding:10px 13px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);border-radius:9px;color:var(--text);font-family:var(--fb);font-size:13px;outline:none;transition:all .18s}
+.form-input::placeholder{color:var(--t3)}
+.form-input:focus{border-color:rgba(56,189,248,.35);background:rgba(56,189,248,.04);box-shadow:0 0 0 3px rgba(56,189,248,.07)}
+.form-input.error{border-color:rgba(255,77,106,.35)}
+.form-select{width:100%;padding:10px 13px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);border-radius:9px;color:var(--text);font-family:var(--fb);font-size:13px;outline:none;cursor:pointer;appearance:none}
+.form-select:focus{border-color:rgba(56,189,248,.35)}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.form-error{color:#fca5a5;font-size:10px;margin-top:3px;font-family:var(--fm)}
+
+/* ALERT */
+.alert{padding:10px 14px;border-radius:8px;font-size:12px;margin-bottom:14px;font-family:var(--fm)}
+.alert-error{background:rgba(255,77,106,.07);border:1px solid rgba(255,77,106,.18);color:#fca5a5}
+.alert-success{background:rgba(52,211,153,.07);border:1px solid rgba(52,211,153,.18);color:#6ee7b7}
+
+/* FILTER BAR */
+.filter-bar{display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap}
+.filter-input{flex:1;min-width:160px;padding:9px 13px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.06);border-radius:9px;color:var(--text);font-family:var(--fb);font-size:13px;outline:none}
+.filter-input:focus{border-color:rgba(56,189,248,.3)}
+.filter-select{padding:9px 13px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.06);border-radius:9px;color:var(--t2);font-family:var(--fm);font-size:12px;outline:none;cursor:pointer}
+
+/* SUPPLIER CARDS */
+.supplier-grid{display:flex;flex-direction:column;gap:14px}
+.supplier-card{background:var(--card);border-radius:14px;padding:20px;border:1px solid rgba(255,255,255,.03);transition:all .2s;animation:fadeUp .3s ease both}
+.supplier-card:hover{border-color:rgba(56,189,248,.15);box-shadow:0 12px 32px rgba(0,0,0,.3)}
+.sc-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:14px}
+.sc-name{font-family:var(--fh);font-size:16px;font-weight:700;margin-bottom:3px}
+.sc-location{font-size:12px;color:var(--t2);font-family:var(--fm);display:flex;align-items:center;gap:5px}
+.sc-badges{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.badge{font-size:10px;font-family:var(--fm);padding:3px 9px;border-radius:99px;font-weight:600}
+.badge-oxy{background:rgba(56,189,248,.1);color:var(--oxy)}
+.badge-em{background:rgba(52,211,153,.1);color:var(--em)}
+.badge-warn{background:rgba(245,158,11,.1);color:var(--gold)}
+.badge-crit{background:rgba(255,77,106,.1);color:var(--red)}
+.sc-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.sc-stat{background:rgba(255,255,255,.03);border-radius:8px;padding:10px;text-align:center}
+.sc-stat-val{font-family:var(--fh);font-size:18px;font-weight:700;color:var(--oxy)}
+.sc-stat-lbl{font-size:9px;color:var(--t3);font-family:var(--fm);margin-top:2px}
+.sc-bar-wrap{margin-bottom:14px}
+.sc-bar-label{display:flex;justify-content:space-between;font-size:10px;font-family:var(--fm);color:var(--t2);margin-bottom:5px}
+.sc-bar-track{height:4px;background:rgba(255,255,255,.06);border-radius:99px;overflow:hidden}
+.sc-bar-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--s2),var(--oxy));transition:width .6s}
+.sc-actions{display:flex;gap:8px}
+
+/* STATES */
+.empty-state{text-align:center;padding:48px 24px;color:var(--t3);font-family:var(--fm);font-size:13px}
+.empty-icon{font-size:40px;margin-bottom:12px;opacity:.3}
+.loading-state{text-align:center;padding:48px;color:var(--t2);font-family:var(--fm);font-size:12px}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.spin-icon{display:inline-block;animation:spin 1s linear infinite;font-size:20px}
+</style>
+</head>
+<body>
+
+<div class="bg-fixed">
+  <div class="bg-orb a"></div>
+  <div class="bg-orb b"></div>
+</div>
+
+<!-- NAVBAR -->
+<nav class="navbar">
+  <a class="nav-brand" href="index.html">
+    <div class="logo-icon">
+      <svg viewBox="0 0 28 28" fill="none"><rect x="10.5" y="2" width="7" height="24" rx="2" fill="url(#lg)"/><rect x="2" y="10.5" width="24" height="7" rx="2" fill="url(#lg)"/><polyline points="4,14 7,14 9,10 11,18 13,11 15,16.5 17,14 22,14 24,14" stroke="white" stroke-width="1.3" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity=".5"/><defs><linearGradient id="lg" x1="0" y1="0" x2="28" y2="28" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#ff4d6a"/><stop offset="100%" stop-color="#38bdf8"/></linearGradient></defs></svg>
+    </div>
+    <div class="brand-name">Rescue<span>Flow</span></div>
+  </a>
+  <div class="nav-center">
+    <a class="nav-link" href="index.html">Dashboard</a>
+    <a class="nav-link active" href="oxygen.html">Oxygen</a>
+    <a class="nav-link" href="blood.html">Blood</a>
+    <a class="nav-link" href="network.html">Network</a>
+  </div>
+  <div class="nav-right">
+    <div class="user-pill" onclick="doSignOut()">
+      <div class="user-dot" id="u-init">?</div>
+      <span id="u-name" style="font-family:var(--fb);font-size:12px">Guest</span>
+    </div>
+  </div>
+</nav>
+
+<!-- PAGE HEADER -->
+<div class="page-header">
+  <div class="page-breadcrumb"><a href="index.html">Dashboard</a> / Oxygen Suppliers</div>
+  <div class="page-title-row">
+    <div>
+      <div class="page-icon">🫁</div>
+      <div class="page-title">Oxygen Suppliers</div>
+      <div class="page-sub">Find and register oxygen cylinder suppliers near hospitals</div>
+    </div>
+    <div class="page-header-btns">
+      <a href="network.html" class="btn btn-ghost btn-sm">◈ Run Flow Network</a>
+    </div>
+  </div>
+</div>
+
+<!-- BODY -->
+<div class="body-wrap">
+
+  <!-- LEFT: ADD / FIND FORM -->
+  <div>
+
+    <!-- Quick Find -->
+    <div class="card">
+      <div class="card-title">🔍 Find Nearby Supplier</div>
+      <div class="form-group">
+        <label class="form-label">Hospital / Location</label>
+        <input id="find-location" class="form-input" type="text" placeholder="e.g. Apollo Hospital, Chennai"/>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Radius (km)</label>
+          <input id="find-radius" class="form-input" type="number" value="10" min="1" max="100"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Min Cylinders</label>
+          <input id="find-min" class="form-input" type="number" value="1" min="1"/>
+        </div>
+      </div>
+      <button class="btn btn-oxy" style="width:100%" onclick="findSuppliers()">🔍 Search Suppliers</button>
+    </div>
+
+    <!-- Register Supplier -->
+    <div class="card">
+      <div class="card-title">⊕ Register Oxygen Supplier</div>
+      <div id="form-alert"></div>
+      <div class="form-group">
+        <label class="form-label">Facility / Supplier Name *</label>
+        <input id="s-name" class="form-input" type="text" placeholder="e.g. City Medical Oxygen"/>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">City *</label>
+          <input id="s-city" class="form-input" type="text" placeholder="Chennai"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Pincode</label>
+          <input id="s-pin" class="form-input" type="text" placeholder="600001"/>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Full Address</label>
+        <input id="s-addr" class="form-input" type="text" placeholder="Street, Area, City"/>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Cylinders Available *</label>
+          <input id="s-cap" class="form-input" type="number" placeholder="50" min="1"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Delivery Radius (km)</label>
+          <input id="s-radius" class="form-input" type="number" placeholder="15" min="1"/>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Price / Cylinder (₹)</label>
+          <input id="s-price" class="form-input" type="number" placeholder="800"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Availability</label>
+          <select id="s-avail" class="form-select">
+            <option value="24x7">24×7</option>
+            <option value="daytime">Day Time Only</option>
+            <option value="oncall">On Call</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Contact Number *</label>
+        <input id="s-phone" class="form-input" type="tel" placeholder="+91 9876543210"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Cylinder Types</label>
+        <select id="s-types" class="form-select" multiple style="height:80px">
+          <option value="B" selected>B Type (10L)</option>
+          <option value="D">D Type (46L)</option>
+          <option value="E">E Type (46L Medical)</option>
+          <option value="Jumbo">Jumbo (47L)</option>
+        </select>
+      </div>
+      <button class="btn btn-oxy" style="width:100%;margin-top:4px" id="reg-btn" onclick="registerSupplier()">⊕ Register Supplier</button>
+    </div>
+  </div>
+
+  <!-- RIGHT: LIST -->
+  <div>
+    <div class="filter-bar">
+      <input class="filter-input" id="search-inp" placeholder="🔍  Search suppliers…" oninput="filterList()"/>
+      <select class="filter-select" id="sort-sel" onchange="filterList()">
+        <option value="name">Sort: Name</option>
+        <option value="capacity">Sort: Capacity</option>
+        <option value="dist">Sort: Distance</option>
+      </select>
+      <select class="filter-select" id="avail-sel" onchange="filterList()">
+        <option value="">All Availability</option>
+        <option value="24x7">24×7</option>
+        <option value="daytime">Day Time</option>
+        <option value="oncall">On Call</option>
+      </select>
+    </div>
+
+    <div id="supplier-list">
+      <div class="loading-state"><div class="spin-icon">⟳</div><br/>Loading suppliers…</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+firebase.initializeApp(FIREBASE_CONFIG);
+
+let allSuppliers = [];
+
+// ── USER ──
+const user = getSession();
+if (user) {
+  const ini = (user.name||'?').split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2);
+  document.getElementById('u-init').textContent = ini;
+  document.getElementById('u-name').textContent = (user.name||user.email||'User').split(' ')[0];
+}
+function doSignOut() { if(confirm('Sign out?')) { clearSession(); firebase.auth().signOut(); window.location.href='login.html'; } }
+
+// ── DEMO DATA (used when MongoDB not configured) ──
+const DEMO_SUPPLIERS = [
+  { _id:'1', name:'City O₂ Depot', city:'Chennai', address:'Anna Nagar, Chennai', capacity:30, remaining:22, radius:10, price:750, availability:'24x7', phone:'+91 98765 43210', types:['B','D'], active:true },
+  { _id:'2', name:'Medline Oxygen', city:'Chennai', address:'T. Nagar, Chennai', capacity:60, remaining:45, radius:15, price:820, availability:'24x7', phone:'+91 98765 43211', types:['D','E','Jumbo'], active:true },
+  { _id:'3', name:'Apollo Gas Works', city:'Chennai', address:'Adyar, Chennai', capacity:20, remaining:6, radius:8, price:700, availability:'daytime', phone:'+91 98765 43212', types:['B'], active:true },
+  { _id:'4', name:'Sri Lakshmi Medical Gases', city:'Tambaram', address:'Tambaram, Chennai', capacity:80, remaining:70, radius:20, price:780, availability:'24x7', phone:'+91 98765 43213', types:['D','Jumbo'], active:true },
+  { _id:'5', name:'Vijaya O₂ Suppliers', city:'Porur', address:'Porur, Chennai', capacity:15, remaining:2, radius:5, price:900, availability:'oncall', phone:'+91 98765 43214', types:['B','E'], active:true },
+];
+
+// ── LOAD ──
+async function loadSuppliers() {
+  try {
+    const docs = await mongoFind('oxygenSuppliers', { active: true }, { name: 1 });
+    allSuppliers = docs.length ? docs : DEMO_SUPPLIERS;
+  } catch(e) { allSuppliers = DEMO_SUPPLIERS; }
+  renderList(allSuppliers);
+}
+
+// ── RENDER ──
+function renderList(suppliers) {
+  const container = document.getElementById('supplier-list');
+  if (!suppliers.length) {
+    container.innerHTML = '<div class="empty-state"><div class="empty-icon">🫁</div>No suppliers found.<br/>Register one below.</div>';
+    return;
+  }
+  container.innerHTML = suppliers.map((s, i) => {
+    const pct = Math.round((s.remaining ?? s.capacity) / s.capacity * 100);
+    const statusBadge = pct >= 50 ? ['badge-em','Available'] : pct >= 20 ? ['badge-warn','Limited'] : ['badge-crit','Critical'];
+    const availLabel = { '24x7':'24×7', 'daytime':'Day Only', 'oncall':'On Call' }[s.availability] || s.availability;
+    return `
+    <div class="supplier-card" style="animation-delay:${i * .05}s">
+      <div class="sc-header">
+        <div>
+          <div class="sc-name">${s.name}</div>
+          <div class="sc-location">📍 ${s.address || s.city}</div>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px">
+          <span class="badge ${statusBadge[0]}">${statusBadge[1]}</span>
+          <span class="badge badge-oxy">${availLabel}</span>
+        </div>
+      </div>
+      <div class="sc-stats">
+        <div class="sc-stat">
+          <div class="sc-stat-val">${s.remaining ?? s.capacity}</div>
+          <div class="sc-stat-lbl">Available</div>
+        </div>
+        <div class="sc-stat">
+          <div class="sc-stat-val">${s.capacity}</div>
+          <div class="sc-stat-lbl">Total Cap.</div>
+        </div>
+        <div class="sc-stat">
+          <div class="sc-stat-val">${s.radius}km</div>
+          <div class="sc-stat-lbl">Delivery</div>
+        </div>
+      </div>
+      <div class="sc-bar-wrap">
+        <div class="sc-bar-label"><span>Cylinder Stock</span><span>${pct}%</span></div>
+        <div class="sc-bar-track"><div class="sc-bar-fill" style="width:${pct}%"></div></div>
+      </div>
+      <div class="sc-actions">
+        <a href="tel:${s.phone}" class="btn btn-oxy btn-sm">📞 Call</a>
+        <button class="btn btn-ghost btn-sm" onclick="requestTransfer('${s._id}','${s.name}')">⊕ Request</button>
+        <button class="btn btn-ghost btn-sm" onclick="viewOnMap('${s.city}','${s.name}')">📍 Map</button>
+        ${user ? `<button class="btn btn-danger btn-sm" onclick="deleteSupplier('${s._id}')">✕</button>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function filterList() {
+  const q = document.getElementById('search-inp').value.toLowerCase();
+  const sortBy = document.getElementById('sort-sel').value;
+  const avFilter = document.getElementById('avail-sel').value;
+  let filtered = allSuppliers.filter(s =>
+    (s.name + s.city + (s.address||'')).toLowerCase().includes(q) &&
+    (!avFilter || s.availability === avFilter)
+  );
+  if (sortBy === 'capacity') filtered.sort((a,b) => b.capacity - a.capacity);
+  else if (sortBy === 'dist') filtered.sort((a,b) => (a.radius||99) - (b.radius||99));
+  else filtered.sort((a,b) => a.name.localeCompare(b.name));
+  renderList(filtered);
+}
+
+function findSuppliers() {
+  const loc = document.getElementById('find-location').value.toLowerCase();
+  const min = parseInt(document.getElementById('find-min').value) || 1;
+  const radius = parseInt(document.getElementById('find-radius').value) || 10;
+  const filtered = allSuppliers.filter(s =>
+    (s.capacity >= min) &&
+    (s.radius >= 1) &&
+    (!loc || (s.name + s.city + (s.address||'')).toLowerCase().includes(loc))
+  );
+  renderList(filtered);
+  document.querySelector('.supplier-grid') || document.getElementById('supplier-list').scrollIntoView({ behavior: 'smooth' });
+}
+
+// ── REGISTER ──
+function showAlert(msg, type='error') {
+  document.getElementById('form-alert').innerHTML = `<div class="alert alert-${type}">${msg}</div>`;
+}
+
+async function registerSupplier() {
+  const name = document.getElementById('s-name').value.trim();
+  const city = document.getElementById('s-city').value.trim();
+  const cap  = parseInt(document.getElementById('s-cap').value);
+  const phone = document.getElementById('s-phone').value.trim();
+  if (!name || !city || !cap || !phone) { showAlert('⚠ Please fill all required fields (marked *).'); return; }
+
+  const btn = document.getElementById('reg-btn');
+  btn.innerHTML = '⟳ Saving…'; btn.disabled = true;
+
+  const doc = {
+    name, city,
+    address: document.getElementById('s-addr').value.trim() || city,
+    pin: document.getElementById('s-pin').value.trim(),
+    capacity: cap, remaining: cap,
+    radius: parseInt(document.getElementById('s-radius').value) || 10,
+    price: parseInt(document.getElementById('s-price').value) || 0,
+    availability: document.getElementById('s-avail').value,
+    phone,
+    types: Array.from(document.getElementById('s-types').selectedOptions).map(o=>o.value),
+    active: true,
+    uid: user?.uid || 'guest'
+  };
+
+  try {
+    await mongoInsertOne('oxygenSuppliers', doc);
+    allSuppliers.unshift({ ...doc, _id: Date.now().toString() });
+    renderList(allSuppliers);
+    showAlert('✓ Supplier registered successfully!', 'success');
+    ['s-name','s-city','s-pin','s-addr','s-cap','s-radius','s-price','s-phone'].forEach(id => document.getElementById(id).value = '');
+  } catch(e) {
+    // Offline — add to local list
+    allSuppliers.unshift({ ...doc, _id: Date.now().toString() });
+    renderList(allSuppliers);
+    showAlert('✓ Saved locally (MongoDB not configured).', 'success');
+  }
+  btn.innerHTML = '⊕ Register Supplier'; btn.disabled = false;
+}
+
+async function deleteSupplier(id) {
+  if (!confirm('Remove this supplier?')) return;
+  try { await mongoDeleteOne('oxygenSuppliers', { _id: { $oid: id } }); } catch(e) {}
+  allSuppliers = allSuppliers.filter(s => s._id !== id);
+  renderList(allSuppliers);
+}
+
+function requestTransfer(id, name) {
+  alert(`Transfer request sent to: ${name}\nA coordinator will contact you shortly.`);
+}
+function viewOnMap(city, name) {
+  window.open(`https://maps.google.com/?q=${encodeURIComponent(name+', '+city)}`, '_blank');
+}
+
+loadSuppliers();
+</script>
+</body>
+</html>

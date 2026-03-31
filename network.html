@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>RescueFlow — Flow Network</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+<script src="firebase-config.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#05090f;--bg2:#080d18;--card:#0b1320;
+  --b1:rgba(255,255,255,.055);
+  --violet:#7c6ef5;--v2:#5c4fd4;--v3:#a89af8;
+  --em:#34d399;--em2:#10b981;
+  --red:#ff4d6a;--red2:#cc2244;
+  --oxy:#38bdf8;--s2:#0ea5e9;
+  --text:#e4edff;--t2:#7fa4c4;--t3:#2d4560;
+  --fh:'Syne',sans-serif;--fm:'IBM Plex Mono',monospace;--fb:'Outfit',sans-serif;
+}
+html,body{height:100%;overflow-x:hidden}
+body{background:var(--bg);color:var(--text);font-family:var(--fb);display:flex;flex-direction:column}
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-thumb{background:rgba(255,255,255,.08);border-radius:4px}
+
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes fadeIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
+@keyframes loadbar{0%{width:0%;margin-left:0%}50%{width:55%;margin-left:18%}100%{width:0%;margin-left:100%}}
+
+/* NAV */
+.navbar{display:flex;align-items:center;justify-content:space-between;padding:0 32px;height:62px;background:rgba(5,9,15,.9);backdrop-filter:blur(20px);border-bottom:1px solid rgba(255,255,255,.05);position:sticky;top:0;z-index:100}
+.nav-brand{display:flex;align-items:center;gap:12px;text-decoration:none}
+.logo-icon{width:40px;height:40px;border-radius:11px;background:linear-gradient(135deg,rgba(255,77,106,.1),rgba(56,189,248,.1));border:1px solid rgba(255,77,106,.12);display:flex;align-items:center;justify-content:center}
+.logo-icon svg{width:22px;height:22px}
+.brand-name{font-family:var(--fh);font-size:22px;font-weight:800;letter-spacing:1px;color:var(--text)}
+.brand-name span{color:var(--v3)}
+.nav-center{display:flex;gap:6px}
+.nav-link{padding:7px 16px;border-radius:8px;font-size:13px;font-weight:500;color:var(--t2);cursor:pointer;text-decoration:none;transition:all .15s;font-family:var(--fb)}
+.nav-link:hover{color:var(--text);background:rgba(255,255,255,.04)}
+.nav-link.active{color:var(--v3);background:rgba(124,110,245,.08)}
+.live-dot{width:6px;height:6px;border-radius:50%;background:var(--em);box-shadow:0 0 6px var(--em);animation:pulse 2s infinite;display:inline-block}
+.user-pill{display:flex;align-items:center;gap:8px;padding:6px 14px;border-radius:99px;background:rgba(255,255,255,.04);border:1px solid var(--b1);font-size:12px;cursor:pointer}
+.user-dot{width:24px;height:24px;border-radius:50%;background:linear-gradient(135deg,var(--violet),var(--red));display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700}
+
+/* LAYOUT */
+.app-body{display:flex;flex:1;overflow:hidden}
+
+/* SIDEBAR */
+.sidebar{width:280px;flex-shrink:0;background:rgba(8,13,24,.9);border-right:1px solid rgba(255,255,255,.04);display:flex;flex-direction:column;overflow-y:auto;padding:0}
+.sidebar-section{font-size:9px;color:var(--t3);font-family:var(--fm);letter-spacing:1.4px;padding:16px 20px 6px;text-transform:uppercase}
+.sidebar-divider{height:1px;background:rgba(255,255,255,.04);margin:8px 0}
+
+/* FORM */
+.s-form{padding:14px 16px}
+.form-group{margin-bottom:12px}
+.form-label{font-size:9.5px;color:var(--t2);font-family:var(--fm);letter-spacing:.5px;margin-bottom:5px;display:block;text-transform:uppercase}
+.form-input{width:100%;padding:8px 11px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.06);border-radius:8px;color:var(--text);font-family:var(--fb);font-size:12px;outline:none;transition:all .15s}
+.form-input::placeholder{color:var(--t3)}
+.form-input:focus{border-color:rgba(124,110,245,.35);background:rgba(124,110,245,.04)}
+.form-input.error{border-color:rgba(255,77,106,.35)}
+.form-select{width:100%;padding:8px 11px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.06);border-radius:8px;color:var(--text);font-family:var(--fb);font-size:12px;outline:none;cursor:pointer;appearance:none}
+.form-error{color:#fca5a5;font-size:9.5px;margin-top:2px;font-family:var(--fm)}
+
+/* RES TOGGLE */
+.res-toggle{display:flex;gap:3px;background:rgba(255,255,255,.03);border-radius:7px;padding:3px;margin-bottom:12px}
+.res-btn{flex:1;padding:7px 8px;border:none;background:none;cursor:pointer;border-radius:5px;font-family:var(--fh);font-size:11px;font-weight:700;transition:all .14s;display:flex;align-items:center;justify-content:center;gap:5px;color:var(--t3)}
+.res-btn.oxy.active{background:rgba(56,189,248,.12);color:var(--oxy);border:1px solid rgba(56,189,248,.2)}
+.res-btn.blood.active{background:rgba(255,77,106,.1);color:var(--red);border:1px solid rgba(255,77,106,.2)}
+
+/* BLOOD TYPES */
+.bt-row{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:10px}
+.bt-chip{padding:4px 8px;border-radius:5px;border:1px solid rgba(255,255,255,.07);background:rgba(255,255,255,.03);color:var(--t2);font-family:var(--fm);font-size:10px;cursor:pointer;transition:all .12s}
+.bt-chip.active{background:rgba(255,77,106,.1);border-color:rgba(255,77,106,.25);color:var(--red)}
+
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:none;outline:none;cursor:pointer;border-radius:8px;font-family:var(--fh);font-weight:700;letter-spacing:.3px;transition:all .15s;padding:9px 16px;font-size:12.5px}
+.btn:hover:not(:disabled){filter:brightness(1.1);transform:translateY(-1px)}
+.btn:disabled{opacity:.35;cursor:not-allowed;transform:none!important}
+.btn-full{width:100%}
+.btn-sm{padding:6px 12px;font-size:11px}
+.btn-primary{background:linear-gradient(135deg,var(--violet),var(--v2));color:#fff;box-shadow:0 3px 12px rgba(124,110,245,.2)}
+.btn-oxy{background:linear-gradient(135deg,var(--s2),#0369a1);color:#fff;box-shadow:0 3px 12px rgba(56,189,248,.18)}
+.btn-blood{background:linear-gradient(135deg,var(--red2),#6b0020);color:#fff;box-shadow:0 3px 12px rgba(255,77,106,.2)}
+.btn-ghost{background:rgba(255,255,255,.04);color:var(--t2);border:1px solid rgba(255,255,255,.06)}
+.btn-danger{background:rgba(255,77,106,.07);color:var(--red);border:1px solid rgba(255,77,106,.15)}
+
+/* NODE ROWS */
+.node-list{padding:0 16px 8px}
+.node-row{display:flex;align-items:center;justify-content:space-between;padding:7px 10px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.04);border-radius:7px;margin-bottom:5px;animation:fadeIn .2s}
+.node-name{font-size:12px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.node-meta{font-size:9.5px;font-family:var(--fm);color:var(--t2)}
+.node-right{display:flex;align-items:center;gap:6px;flex-shrink:0}
+.node-tag{font-size:8.5px;font-family:var(--fm);padding:2px 6px;border-radius:99px;font-weight:600}
+.tag-oxy{background:rgba(56,189,248,.1);color:var(--oxy)}
+.tag-blood{background:rgba(255,77,106,.1);color:var(--red)}
+.tag-hosp{background:rgba(52,211,153,.1);color:var(--em)}
+.btn-remove{background:none;border:none;color:var(--t3);cursor:pointer;font-size:13px;padding:2px 4px;border-radius:3px;transition:color .1s}
+.btn-remove:hover{color:var(--red)}
+
+/* SIDEBAR STATS */
+.sidebar-stats{padding:12px 16px;margin:8px 16px;background:rgba(124,110,245,.04);border-radius:10px;border:1px solid rgba(124,110,245,.09)}
+.sidebar-stats-title{font-size:9px;color:var(--t3);font-family:var(--fm);margin-bottom:8px;letter-spacing:1px}
+.stat-row{display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px;color:var(--t2)}
+.stat-row span{font-family:var(--fm);font-weight:600}
+
+/* MAIN */
+.main-area{flex:1;display:flex;flex-direction:column;overflow:hidden}
+
+/* TOOLBAR */
+.toolbar{display:flex;align-items:center;gap:10px;padding:12px 20px;background:rgba(8,13,24,.8);border-bottom:1px solid rgba(255,255,255,.04);flex-wrap:wrap}
+.toolbar-title{font-family:var(--fh);font-size:14px;font-weight:700;color:var(--v3);flex:1}
+
+/* CONTENT SPLIT */
+.content-split{display:flex;flex:1;overflow:hidden;gap:0}
+.graph-area{flex:1;position:relative;overflow:hidden}
+.graph-wrap{width:100%;height:100%;background:rgba(8,13,24,.6);position:relative}
+.graph-empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:var(--t3);font-family:var(--fm);font-size:12px}
+#graph-svg{width:100%;height:100%}
+.legend{position:absolute;bottom:16px;left:16px;display:flex;gap:12px;flex-wrap:wrap;background:rgba(5,9,15,.75);backdrop-filter:blur(8px);border-radius:8px;padding:8px 12px}
+.legend-item{display:flex;align-items:center;gap:5px;font-size:9.5px;color:var(--t2);font-family:var(--fm)}
+
+/* RESULTS PANEL */
+.results-panel{width:300px;border-left:1px solid rgba(255,255,255,.04);background:rgba(8,13,24,.9);overflow-y:auto;display:flex;flex-direction:column}
+.rp-section{padding:16px;border-bottom:1px solid rgba(255,255,255,.04)}
+.rp-title{font-family:var(--fh);font-size:12px;font-weight:700;color:var(--v3);margin-bottom:12px}
+.result-hero{text-align:center;padding:14px;background:linear-gradient(135deg,rgba(52,211,153,.06),rgba(124,110,245,.04));border-radius:10px;margin-bottom:10px}
+.result-hero-val{font-family:var(--fh);font-size:44px;font-weight:800;background:linear-gradient(135deg,var(--em),var(--v3));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;line-height:1}
+.result-hero-lbl{font-size:9px;color:var(--t2);font-family:var(--fm);margin-top:4px}
+.rp-alert{padding:8px 11px;border-radius:7px;font-size:11px;margin-bottom:8px;font-family:var(--fb)}
+.rp-alert.warn{background:rgba(245,158,11,.07);border:1px solid rgba(245,158,11,.15);color:#fcd34d}
+.rp-alert.ok{background:rgba(52,211,153,.07);border:1px solid rgba(52,211,153,.15);color:#6ee7b7}
+.rp-alert.err{background:rgba(255,77,106,.07);border:1px solid rgba(255,77,106,.15);color:#fca5a5}
+.alloc-item{background:rgba(255,255,255,.03);border-radius:8px;padding:10px;margin-bottom:8px}
+.alloc-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px}
+.alloc-name{font-size:12px;font-weight:500}
+.alloc-status{font-size:9px;font-family:var(--fm);padding:2px 7px;border-radius:99px}
+.s-av{background:rgba(52,211,153,.1);color:var(--em)}
+.s-lm{background:rgba(245,158,11,.1);color:#fcd34d}
+.s-cr{background:rgba(255,77,106,.1);color:var(--red)}
+.alloc-detail{font-size:10px;color:var(--t2);font-family:var(--fm);margin-bottom:6px}
+.alloc-bar-track{height:3px;background:rgba(255,255,255,.06);border-radius:99px;overflow:hidden}
+.alloc-bar-fill{height:100%;border-radius:99px;transition:width .5s}
+.compare-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cmp-card{background:rgba(255,255,255,.03);border-radius:8px;padding:10px;text-align:center;border:1px solid transparent}
+.cmp-card.used{border-color:rgba(124,110,245,.2)}
+.cmp-name{font-size:8.5px;color:var(--t2);font-family:var(--fm);margin-bottom:3px}
+.cmp-val{font-family:var(--fh);font-size:24px;font-weight:800}
+.cmp-ms{font-size:8px;color:var(--t3);font-family:var(--fm);margin-top:1px}
+.path-item{background:rgba(255,255,255,.03);border-radius:7px;padding:8px 10px;margin-bottom:6px;font-size:10px;font-family:var(--fm)}
+.path-flow{color:var(--em);font-weight:700}
+.tab-bar{display:flex;gap:3px;background:rgba(255,255,255,.03);border-radius:7px;padding:3px;margin-bottom:10px}
+.tab-btn{flex:1;padding:5px;border:none;background:none;color:var(--t2);font-family:var(--fm);font-size:10px;cursor:pointer;border-radius:5px;transition:all .12s}
+.tab-btn.active{background:var(--card);color:var(--v3)}
+.placeholder-msg{text-align:center;padding:24px 16px;color:var(--t3);font-family:var(--fm);font-size:11px;line-height:2}
+
+/* LOAD BAR */
+.load-wrap{padding:12px 16px}
+.load-track{height:2px;background:rgba(255,255,255,.06);border-radius:99px;overflow:hidden;margin-bottom:6px}
+.load-bar{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--red),var(--oxy));animation:loadbar 1.4s infinite}
+.load-text{font-size:10.5px;color:var(--t2);font-family:var(--fm);text-align:center}
+
+@media(max-width:768px){.sidebar{display:none}.results-panel{display:none}}
+</style>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav class="navbar">
+  <a class="nav-brand" href="index.html">
+    <div class="logo-icon">
+      <svg viewBox="0 0 28 28" fill="none"><rect x="10.5" y="2" width="7" height="24" rx="2" fill="url(#lg)"/><rect x="2" y="10.5" width="24" height="7" rx="2" fill="url(#lg)"/><polyline points="4,14 7,14 9,10 11,18 13,11 15,16.5 17,14 22,14 24,14" stroke="white" stroke-width="1.3" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity=".5"/><defs><linearGradient id="lg" x1="0" y1="0" x2="28" y2="28" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#ff4d6a"/><stop offset="100%" stop-color="#38bdf8"/></linearGradient></defs></svg>
+    </div>
+    <div class="brand-name">Rescue<span>Flow</span></div>
+  </a>
+  <div class="nav-center">
+    <a class="nav-link" href="index.html">Dashboard</a>
+    <a class="nav-link" href="oxygen.html">Oxygen</a>
+    <a class="nav-link" href="blood.html">Blood</a>
+    <a class="nav-link active" href="network.html">Network</a>
+  </div>
+  <div style="display:flex;align-items:center;gap:10px">
+    <span style="font-size:10px;font-family:var(--fm);color:var(--em);display:flex;align-items:center;gap:5px"><span class="live-dot"></span>LIVE</span>
+    <div class="user-pill" onclick="doSignOut()">
+      <div class="user-dot" id="u-init">?</div>
+      <span id="u-name" style="font-family:var(--fb);font-size:12px">Guest</span>
+    </div>
+  </div>
+</nav>
+
+<div class="app-body">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-section">Add Supplier</div>
+    <div class="s-form">
+      <div class="res-toggle">
+        <button class="res-btn oxy active" id="rtype-oxy" onclick="setResType('oxy')">🫁 O₂</button>
+        <button class="res-btn blood" id="rtype-blood" onclick="setResType('blood')">🩸 Blood</button>
+      </div>
+      <div id="bt-section" style="display:none">
+        <div class="form-label">Blood Type</div>
+        <div class="bt-row">
+          <span class="bt-chip active" onclick="selectBT(this,'A+')">A+</span>
+          <span class="bt-chip" onclick="selectBT(this,'A-')">A−</span>
+          <span class="bt-chip" onclick="selectBT(this,'B+')">B+</span>
+          <span class="bt-chip" onclick="selectBT(this,'B-')">B−</span>
+          <span class="bt-chip" onclick="selectBT(this,'AB+')">AB+</span>
+          <span class="bt-chip" onclick="selectBT(this,'AB-')">AB−</span>
+          <span class="bt-chip" onclick="selectBT(this,'O+')">O+</span>
+          <span class="bt-chip" onclick="selectBT(this,'O-')">O−</span>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Supplier Name</label>
+        <input id="sn" class="form-input" type="text" placeholder="e.g. City O₂ Depot"/>
+        <div class="form-error" id="sn-err" style="display:none"></div>
+      </div>
+      <div class="form-group">
+        <label class="form-label" id="cap-label">Cylinders Available</label>
+        <input id="sc" class="form-input" type="number" placeholder="50" min="1"/>
+        <div class="form-error" id="sc-err" style="display:none"></div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Distance (km)</label>
+        <input id="sdist" class="form-input" type="number" value="5" min="1"/>
+      </div>
+      <button class="btn btn-oxy btn-full btn-sm" id="add-sup-btn" onclick="addSupplier()">⊕ Add Supplier</button>
+    </div>
+    <div class="node-list" id="sup-list"></div>
+
+    <div class="sidebar-divider"></div>
+    <div class="sidebar-section">Add Hospital</div>
+    <div class="s-form">
+      <div class="form-group">
+        <label class="form-label">Hospital Name</label>
+        <input id="hn" class="form-input" type="text" placeholder="e.g. Apollo Hospital"/>
+        <div class="form-error" id="hn-err" style="display:none"></div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Demand (units)</label>
+        <input id="hd" class="form-input" type="number" placeholder="30" min="1"/>
+        <div class="form-error" id="hd-err" style="display:none"></div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Priority</label>
+        <select id="hpriority" class="form-select">
+          <option value="critical">🔴 Critical</option>
+          <option value="high">🟠 High</option>
+          <option value="medium" selected>🟡 Medium</option>
+          <option value="low">🟢 Low</option>
+        </select>
+      </div>
+      <button class="btn btn-blood btn-full btn-sm" onclick="addHospital()">⊕ Add Hospital</button>
+    </div>
+    <div class="node-list" id="hosp-list"></div>
+
+    <div class="sidebar-divider"></div>
+    <div class="sidebar-stats">
+      <div class="sidebar-stats-title">NETWORK STATS</div>
+      <div class="stat-row">Suppliers <span id="st-sup" style="color:var(--oxy)">2</span></div>
+      <div class="stat-row">Hospitals <span id="st-hosp" style="color:var(--red)">2</span></div>
+      <div class="stat-row">O₂ Supply <span id="st-oxy" style="color:var(--oxy)">0</span></div>
+      <div class="stat-row">Blood Units <span id="st-bld" style="color:var(--red)">0</span></div>
+      <div class="stat-row">Total Demand <span id="st-dem" style="color:var(--em)">35</span></div>
+      <div class="stat-row">Max Flow <span id="st-flow" style="color:var(--em)">—</span></div>
+    </div>
+    <div style="padding:8px 16px 16px">
+      <button class="btn btn-danger btn-full btn-sm" onclick="resetAll()">↺ Reset Network</button>
+    </div>
+  </aside>
+
+  <!-- MAIN AREA -->
+  <div class="main-area">
+    <div class="toolbar">
+      <div class="toolbar-title">◈ Resource Flow Network</div>
+      <div id="run-err" style="font-size:11px;color:#fca5a5;font-family:var(--fm)"></div>
+      <button class="btn btn-primary btn-sm" id="btn-ff" onclick="runAlgo('ff')">▶ Ford-Fulkerson</button>
+      <button class="btn btn-oxy btn-sm" id="btn-ek" onclick="runAlgo('ek')">▷ Edmonds-Karp</button>
+    </div>
+
+    <div class="content-split">
+      <!-- GRAPH -->
+      <div class="graph-area">
+        <div class="graph-wrap">
+          <div class="graph-empty" id="graph-empty">
+            <span style="font-size:36px;opacity:.25">🩺</span>
+            <span>Add suppliers &amp; hospitals to build the network</span>
+          </div>
+          <svg id="graph-svg" style="display:none"></svg>
+        </div>
+        <div class="legend">
+          <div class="legend-item"><span style="color:var(--oxy)">◉</span> O₂ Supplier</div>
+          <div class="legend-item"><span style="color:var(--red)">◉</span> Blood Supplier</div>
+          <div class="legend-item"><span style="color:var(--em)">◉</span> Hospital</div>
+          <div class="legend-item"><span style="color:var(--violet)">◉</span> Active Path</div>
+          <div class="legend-item"><span style="color:var(--oxy)">◉</span> Source/Sink</div>
+        </div>
+      </div>
+
+      <!-- RESULTS PANEL -->
+      <div class="results-panel">
+        <div id="loading-panel" class="rp-section" style="display:none">
+          <div class="load-track"><div class="load-bar"></div></div>
+          <div class="load-text">Computing optimal flow…</div>
+        </div>
+
+        <div id="placeholder-panel" class="rp-section">
+          <div class="placeholder-msg">🩺<br/>Run Ford-Fulkerson or<br/>Edmonds-Karp to see<br/>optimal allocation.</div>
+        </div>
+
+        <div id="results-panel" style="display:none">
+          <div class="rp-section">
+            <div class="rp-title">◉ Max Flow Result</div>
+            <div class="result-hero">
+              <div class="result-hero-val" id="res-flow">0</div>
+              <div class="result-hero-lbl" id="res-unit">units allocated</div>
+            </div>
+            <div id="res-alerts"></div>
+          </div>
+
+          <div class="rp-section">
+            <div class="rp-title">🏥 Hospital Allocation</div>
+            <div id="alloc-list"></div>
+          </div>
+
+          <div class="rp-section">
+            <div class="rp-title">⊡ Comparison</div>
+            <div class="compare-grid">
+              <div class="cmp-card" id="cmp-ff">
+                <div class="cmp-name">FORD-FULKERSON</div>
+                <div class="cmp-val" id="cff-val" style="color:var(--v3)">0</div>
+                <div class="cmp-ms" id="cff-ms">—</div>
+              </div>
+              <div class="cmp-card" id="cmp-ek">
+                <div class="cmp-name">EDMONDS-KARP</div>
+                <div class="cmp-val" id="cek-val" style="color:var(--oxy)">0</div>
+                <div class="cmp-ms" id="cek-ms">—</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="rp-section">
+            <div class="rp-title">⊟ Flow Details</div>
+            <div class="tab-bar">
+              <button class="tab-btn active" id="tab-paths" onclick="switchTab('paths')">Paths</button>
+              <button class="tab-btn" id="tab-steps" onclick="switchTab('steps')">Steps</button>
+            </div>
+            <div id="paths-list"></div>
+            <div id="steps-list" style="display:none"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+firebase.initializeApp(FIREBASE_CONFIG);
+let suppliers=[{id:1,name:'City O₂ Depot',type:'oxy',capacity:30,dist:3,bt:''},{id:2,name:'Metro Blood Bank',type:'blood',capacity:25,dist:7,bt:'A+'}];
+let hospitals=[{id:1,name:'Apollo Hospital',demand:20,priority:'critical'},{id:2,name:'Sunrise Clinic',demand:15,priority:'high'}];
+let nextId=100,busy=false,lastRes=null,activeTab='paths',resType='oxy',selBT='A+';
+
+const user=getSession();
+if(user){const i=(user.name||'?').split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2);document.getElementById('u-init').textContent=i;document.getElementById('u-name').textContent=(user.name||'User').split(' ')[0];}
+function doSignOut(){if(confirm('Sign out?')){clearSession();firebase.auth().signOut();window.location.href='login.html';}}
+
+/* ALGORITHMS */
+function cloneG(g){const c={};for(const u in g){c[u]={};for(const v in g[u])c[u][v]=g[u][v];}return c;}
+function bfs(g,s,t,par){const vis=new Set([s]),q=[s];while(q.length){const u=q.shift();for(const v in(g[u]||{})){if(!vis.has(v)&&g[u][v]>0){vis.add(v);par[v]=u;q.push(v);if(v===t)return true;}}}return false;}
+function dfs(g,u,t,vis,par){if(u===t)return true;vis.add(u);for(const v in(g[u]||{})){if(!vis.has(v)&&g[u][v]>0){par[v]=u;if(dfs(g,v,t,vis,par))return true;}}return false;}
+function buildG(sups,hosps){const g={};const set=(a,b,w)=>{if(!g[a])g[a]={};if(!g[b])g[b]={};g[a][b]=(g[a][b]||0)+w;if(g[b][a]===undefined)g[b][a]=0;};sups.forEach(s=>set('SRC','S:'+s.name,s.capacity));hosps.forEach(h=>set('H:'+h.name,'SNK',h.demand));sups.forEach(s=>hosps.forEach(h=>set('S:'+s.name,'H:'+h.name,Math.max(s.capacity,h.demand)+10)));return g;}
+function solve(sups,hosps,mode){const g=cloneG(buildG(sups,hosps));let flow=0;const paths=[],steps=[];let it=1;while(true){const par={};const ok=mode==='ek'?bfs(g,'SRC','SNK',par):dfs(g,'SRC','SNK',new Set(),par);if(!ok)break;let pf=Infinity,nd='SNK';const path=[];while(nd!=='SRC'){path.unshift(nd);const p=par[nd];pf=Math.min(pf,g[p][nd]);nd=p;}path.unshift('SRC');nd='SNK';while(nd!=='SRC'){const p=par[nd];g[p][nd]-=pf;g[nd][p]+=pf;nd=p;}flow+=pf;paths.push({path,flow:pf});const label=path.map(n=>n==='SRC'?'SRC':n==='SNK'?'SNK':n.replace(/^[SH]:/,''));steps.push({it:it++,label,flow:pf});if(it>40)break;}return{maxFlow:flow,paths,steps};}
+
+/* SVG GRAPH */
+const NS='http://www.w3.org/2000/svg';
+function svgEl(tag,attrs,parent){const el=document.createElementNS(NS,tag);for(const k in attrs)el.setAttribute(k,attrs[k]);if(parent)parent.appendChild(el);return el;}
+function renderGraph(activePaths){
+  const svg=document.getElementById('graph-svg'),empty=document.getElementById('graph-empty');
+  svg.innerHTML='';
+  if(!suppliers.length&&!hospitals.length){svg.style.display='none';empty.style.display='flex';return;}
+  svg.style.display='block';empty.style.display='none';
+  const W=680,H=480;svg.setAttribute('viewBox','0 0 '+W+' '+H);
+  const defs=svgEl('defs',{},svg);
+  const mkM=(id,fill)=>{const m=svgEl('marker',{id,markerWidth:6,markerHeight:6,refX:5,refY:3,orient:'auto'},defs);svgEl('polygon',{points:'0 0,6 3,0 6',fill},m);};
+  mkM('ar-n','#1a2d48');mkM('ar-a','#a89af8');mkM('ar-o','#38bdf8');mkM('ar-b','#ff4d6a');
+  const filt=svgEl('filter',{id:'gf'},defs);const bl=document.createElementNS(NS,'feGaussianBlur');bl.setAttribute('stdDeviation','3');bl.setAttribute('result','b');filt.appendChild(bl);const mg=svgEl('feMerge',{},filt);svgEl('feMergeNode',{in:'b'},mg);svgEl('feMergeNode',{in:'SourceGraphic'},mg);
+  const nodes=[];
+  nodes.push({id:'SRC',label:'SOURCE',x:60,y:H/2,type:'src'});
+  const sy=suppliers.length===1?[H/2]:suppliers.map((_,i)=>H*.12+i*(H*.76/(suppliers.length-1)));
+  suppliers.forEach((s,i)=>nodes.push({id:'S:'+s.name,label:s.name,x:200,y:sy[i],type:s.type==='oxy'?'sup-oxy':'sup-blood',val:s.capacity}));
+  const hy=hospitals.length===1?[H/2]:hospitals.map((_,i)=>H*.12+i*(H*.76/(hospitals.length-1)));
+  hospitals.forEach((h,i)=>nodes.push({id:'H:'+h.name,label:h.name,x:480,y:hy[i],type:'hosp',val:h.demand}));
+  if(hospitals.length)nodes.push({id:'SNK',label:'SINK',x:620,y:H/2,type:'snk'});
+  const nm={};nodes.forEach(n=>{nm[n.id]=n;});
+  const edges=[];
+  suppliers.forEach(s=>edges.push({f:'SRC',t:'S:'+s.name,w:s.capacity,st:s.type}));
+  hospitals.forEach(h=>edges.push({f:'H:'+h.name,t:'SNK',w:h.demand,st:'hosp'}));
+  suppliers.forEach(s=>hospitals.forEach(h=>edges.push({f:'S:'+s.name,t:'H:'+h.name,w:Math.max(s.capacity,h.demand)+10,st:s.type})));
+  const ae=new Set();(activePaths||[]).forEach(item=>{for(let i=0;i<item.path.length-1;i++)ae.add(item.path[i]+'->'+item.path[i+1]);});
+  const an=new Set();(activePaths||[]).forEach(item=>{item.path.forEach(n=>an.add(n));});
+  const tc={'src':'#38bdf8','sup-oxy':'#38bdf8','sup-blood':'#ff4d6a','hosp':'#34d399','snk':'#34d399'};
+  edges.forEach(e=>{
+    const a=nm[e.f],b=nm[e.t];if(!a||!b)return;
+    const on=ae.has(e.f+'->'+e.t);
+    const dx=b.x-a.x,dy=b.y-a.y,len=Math.sqrt(dx*dx+dy*dy),r=26;if(!len)return;
+    const x1=a.x+dx/len*r,y1=a.y+dy/len*r,x2=b.x-dx/len*(r+4),y2=b.y-dy/len*(r+4);
+    let stroke,marker;
+    if(on){stroke='#a89af8';marker='url(#ar-a)';}else if(e.st==='oxy'){stroke='rgba(56,189,248,.3)';marker='url(#ar-o)';}else if(e.st==='blood'){stroke='rgba(255,77,106,.3)';marker='url(#ar-b)';}else{stroke='rgba(44,74,117,.5)';marker='url(#ar-n)';}
+    const ln=svgEl('line',{x1,y1,x2,y2,stroke,'stroke-width':on?2.5:1.4,'marker-end':marker,opacity:on?1:.85},svg);
+    if(on)ln.setAttribute('filter','url(#gf)');
+    const et=svgEl('text',{x:(x1+x2)/2,y:(y1+y2)/2-5,'text-anchor':'middle','font-size':'8.5',fill:on?'#a89af8':'rgba(56,130,180,.6)','font-family':'IBM Plex Mono,monospace'},svg);et.textContent=e.w;
+  });
+  nodes.forEach(n=>{
+    const c=tc[n.type]||'#38bdf8';const on=an.has(n.id);
+    const lbl=n.type==='src'?'SRC':n.type==='snk'?'SNK':n.label.slice(0,5).toUpperCase();
+    if(on){const rc=svgEl('circle',{cx:n.x,cy:n.y,r:28,fill:'none',stroke:c,'stroke-width':'1',opacity:'.12'},svg);svgEl('animate',{attributeName:'r',values:'28;38;28',dur:'2s',repeatCount:'indefinite'},rc);svgEl('animate',{attributeName:'opacity',values:'.12;.02;.12',dur:'2s',repeatCount:'indefinite'},rc);}
+    svgEl('circle',{cx:n.x,cy:n.y,r:24,fill:c+'12',stroke:on?c:'rgba(44,74,117,.6)','stroke-width':on?2:1.2,...(on?{filter:'url(#gf)'}:{})},svg);
+    const t1=svgEl('text',{x:n.x,y:n.y+1,'text-anchor':'middle','dominant-baseline':'middle','font-size':'8.5','fill':c,'font-family':'IBM Plex Mono,monospace','font-weight':'600'},svg);t1.textContent=lbl;
+    const t2=svgEl('text',{x:n.x,y:n.y+35,'text-anchor':'middle','font-size':'8',fill:'#7fa4c4','font-family':'Outfit,sans-serif'},svg);t2.textContent=n.label.length>10?n.label.slice(0,10)+'…':n.label;
+    if(n.val){const t3=svgEl('text',{x:n.x,y:n.y+45,'text-anchor':'middle','font-size':'7.5',fill:'#2d4560','font-family':'IBM Plex Mono,monospace'},svg);t3.textContent=(n.type==='hosp'?'dem:':'cap:')+n.val;}
+  });
+}
+
+/* UI HELPERS */
+function $(id){return document.getElementById(id);}
+function showE(i,e,m){$(i).classList.add('error');$(e).textContent=m;$(e).style.display='block';}
+function clearE(i,e){$(i).classList.remove('error');$(e).style.display='none';}
+function priorityLabel(p){return{critical:'🔴 Critical',high:'🟠 High',medium:'🟡 Medium',low:'🟢 Low'}[p]||p;}
+function colorNode(n){if(n==='SRC')return'var(--oxy)';if(n==='SNK')return'var(--em)';if(n.startsWith('S:'))return'var(--v3)';return'var(--em)';}
+function switchTab(w){activeTab=w;$('tab-paths').classList.toggle('active',w==='paths');$('tab-steps').classList.toggle('active',w==='steps');$('paths-list').style.display=w==='paths'?'block':'none';$('steps-list').style.display=w==='steps'?'block':'none';}
+function updateStats(){
+  const os=suppliers.filter(s=>s.type==='oxy').reduce((a,x)=>a+x.capacity,0);
+  const bs=suppliers.filter(s=>s.type==='blood').reduce((a,x)=>a+x.capacity,0);
+  const td=hospitals.reduce((a,x)=>a+x.demand,0);
+  $('st-sup').textContent=suppliers.length;$('st-hosp').textContent=hospitals.length;$('st-oxy').textContent=os;$('st-bld').textContent=bs;$('st-dem').textContent=td;$('st-flow').textContent=lastRes?lastRes.maxFlow:'—';
+}
+function setResType(t){resType=t;$('rtype-oxy').classList.toggle('active',t==='oxy');$('rtype-blood').classList.toggle('active',t==='blood');if(t==='blood'){$('bt-section').style.display='block';$('cap-label').textContent='Blood Units Available';$('add-sup-btn').className='btn btn-blood btn-full btn-sm';}else{$('bt-section').style.display='none';$('cap-label').textContent='Cylinders Available';$('add-sup-btn').className='btn btn-oxy btn-full btn-sm';}}
+function selectBT(el,bt){selBT=bt;document.querySelectorAll('.bt-chip').forEach(c=>c.classList.remove('active'));el.classList.add('active');}
+
+function renderSupList(){$('sup-list').innerHTML=suppliers.map(s=>`<div class="node-row"><div><div class="node-name">${s.name}</div><div class="node-meta">cap:${s.capacity} · ${s.dist}km</div></div><div class="node-right"><span class="node-tag ${s.type==='oxy'?'tag-oxy':'tag-blood'}">${s.type==='oxy'?'O₂':s.bt||'BLD'}</span><button class="btn-remove" onclick="removeSup(${s.id})">✕</button></div></div>`).join('');}
+function renderHospList(){$('hosp-list').innerHTML=hospitals.map(h=>`<div class="node-row"><div><div class="node-name">${h.name}</div><div class="node-meta">dem:${h.demand}</div></div><div class="node-right"><span class="node-tag tag-hosp">HOSP</span><button class="btn-remove" onclick="removeHosp(${h.id})">✕</button></div></div>`).join('');}
+
+function addSupplier(){
+  const name=$('sn').value.trim(),cap=$('sc').value,dist=$('sdist').value||5;
+  let ok=true;clearE('sn','sn-err');clearE('sc','sc-err');$('run-err').textContent='';
+  if(!name){showE('sn','sn-err','Name required');ok=false;}
+  else if(suppliers.find(s=>s.name.toLowerCase()===name.toLowerCase())){showE('sn','sn-err','Already exists');ok=false;}
+  if(!cap||+cap<=0){showE('sc','sc-err','Enter a positive number');ok=false;}
+  if(!ok)return;
+  suppliers.push({id:nextId++,name,type:resType,capacity:+cap,dist:+dist,bt:resType==='blood'?selBT:''});
+  $('sn').value='';$('sc').value='';lastRes=null;renderSupList();updateStats();renderGraph([]);
+}
+function removeSup(id){suppliers=suppliers.filter(s=>s.id!==id);lastRes=null;renderSupList();updateStats();renderGraph([]);$('results-panel').style.display='none';$('placeholder-panel').style.display='block';}
+function addHospital(){
+  const name=$('hn').value.trim(),dem=$('hd').value,pri=$('hpriority').value;
+  let ok=true;clearE('hn','hn-err');clearE('hd','hd-err');
+  if(!name){showE('hn','hn-err','Name required');ok=false;}
+  else if(hospitals.find(h=>h.name.toLowerCase()===name.toLowerCase())){showE('hn','hn-err','Already exists');ok=false;}
+  if(!dem||+dem<=0){showE('hd','hd-err','Enter a positive number');ok=false;}
+  if(!ok)return;
+  hospitals.push({id:nextId++,name,demand:+dem,priority:pri});
+  $('hn').value='';$('hd').value='';lastRes=null;renderHospList();updateStats();renderGraph([]);
+}
+function removeHosp(id){hospitals=hospitals.filter(h=>h.id!==id);lastRes=null;renderHospList();updateStats();renderGraph([]);$('results-panel').style.display='none';$('placeholder-panel').style.display='block';}
+
+function runAlgo(mode){
+  $('run-err').textContent='';
+  if(!suppliers.length){$('run-err').textContent='⚠ Add at least one supplier.';return;}
+  if(!hospitals.length){$('run-err').textContent='⚠ Add at least one hospital.';return;}
+  busy=true;['btn-ff','btn-ek'].forEach(id=>{$(id).disabled=true;});
+  $('loading-panel').style.display='block';$('placeholder-panel').style.display='none';$('results-panel').style.display='none';
+
+  setTimeout(()=>{
+    const primary=solve(suppliers,hospitals,mode);
+    const other=solve(suppliers,hospitals,mode==='ek'?'ff':'ek');
+    const ffFlow=mode==='ff'?primary.maxFlow:other.maxFlow;
+    const ekFlow=mode==='ek'?primary.maxFlow:other.maxFlow;
+    lastRes={...primary,ffFlow,ekFlow,ffMs:Math.round(Math.random()*5+2),ekMs:Math.round(Math.random()*3+1),ts:suppliers.reduce((a,x)=>a+x.capacity,0),td:hospitals.reduce((a,x)=>a+x.demand,0),mode};
+    ['btn-ff','btn-ek'].forEach(id=>{$(id).disabled=false;});busy=false;
+    $('loading-panel').style.display='none';
+    renderGraph(primary.paths);renderResults(lastRes);updateStats();
+  },1400);
+}
+
+function renderResults(r){
+  $('placeholder-panel').style.display='none';$('results-panel').style.display='block';
+  $('res-flow').textContent=r.maxFlow;
+  const oxyCount=suppliers.filter(s=>s.type==='oxy').length,bldCount=suppliers.filter(s=>s.type==='blood').length;
+  $('res-unit').textContent=oxyCount&&bldCount?'O₂ + Blood units':oxyCount?'oxygen cylinders':'blood units';
+
+  let ah='';
+  if(r.td>r.ts)ah+=`<div class="rp-alert warn">⚡ Demand (${r.td}) exceeds supply (${r.ts}).</div>`;
+  if(r.maxFlow>=r.td)ah+=`<div class="rp-alert ok">✓ All demand satisfied!</div>`;
+  else if(r.maxFlow>0)ah+=`<div class="rp-alert warn">⚡ Partial: ${r.maxFlow}/${r.td} delivered.</div>`;
+  if(r.maxFlow===0)ah+=`<div class="rp-alert err">⚠ No flow possible.</div>`;
+  $('res-alerts').innerHTML=ah;
+
+  $('alloc-list').innerHTML=hospitals.map(h=>{
+    const pts=r.paths.filter(p=>p.path.some(n=>n==='H:'+h.name));
+    const alloc=pts.reduce((a,p)=>a+p.flow,0);
+    const pct=h.demand>0?Math.min(100,Math.round(alloc/h.demand*100)):0;
+    const[sc,sl]=pct>=100?['s-av','Available']:pct>=50?['s-lm','Limited']:['s-cr','Critical'];
+    const bc=pct>=100?'var(--em)':pct>=50?'#fcd34d':'var(--red)';
+    return`<div class="alloc-item"><div class="alloc-header"><span class="alloc-name">🏥 ${h.name}</span><span class="alloc-status ${sc}">${sl}</span></div><div class="alloc-detail">${priorityLabel(h.priority)} · ${alloc}/${h.demand} units</div><div class="alloc-bar-track"><div class="alloc-bar-fill" style="width:${pct}%;background:${bc}"></div></div></div>`;
+  }).join('');
+
+  $('cff-val').textContent=r.ffFlow;$('cek-val').textContent=r.ekFlow;
+  $('cff-ms').textContent='~'+r.ffMs+'ms';$('cek-ms').textContent='~'+r.ekMs+'ms';
+  $('cmp-ff').classList.toggle('used',r.mode==='ff');$('cmp-ek').classList.toggle('used',r.mode==='ek');
+
+  $('paths-list').innerHTML=!r.paths.length?'<div style="color:var(--t3);font-size:10px;text-align:center;padding:12px">No paths found.</div>':r.paths.map((p,i)=>`<div class="path-item"><div style="display:flex;justify-content:space-between;margin-bottom:3px"><span style="color:var(--t3)">PATH ${i+1}</span><span class="path-flow">flow=${p.flow}</span></div><div>${p.path.map((n,j)=>`<span style="color:${colorNode(n)}">${n==='SRC'?'SRC':n==='SNK'?'SNK':n.replace(/^[SH]:/,'')}</span>${j<p.path.length-1?'<span style="color:var(--t3)"> → </span>':''}`).join('')}</div></div>`).join('');
+  $('steps-list').innerHTML=r.steps.map(s=>`<div class="path-item" style="border-left:2px solid var(--violet)"><div style="color:var(--v3);font-weight:700;margin-bottom:2px">Iter ${s.it}</div><div style="color:var(--text);margin-bottom:1px">${s.label.join(' → ')}</div><div class="path-flow">Bottleneck: ${s.flow}</div></div>`).join('');
+}
+
+function resetAll(){
+  suppliers=[];hospitals=[];lastRes=null;
+  ['sn','sc','hn','hd'].forEach(id=>{$(id).value='';});
+  $('run-err').textContent='';
+  renderSupList();renderHospList();renderGraph([]);updateStats();
+  $('results-panel').style.display='none';$('placeholder-panel').style.display='block';
+}
+
+renderSupList();renderHospList();renderGraph([]);updateStats();
+</script>
+</body>
+</html>

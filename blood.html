@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>RescueFlow — Blood Banks</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+<script src="firebase-config.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#05090f;--bg2:#080d18;--card:#0b1320;
+  --b1:rgba(255,255,255,.055);
+  --violet:#7c6ef5;--v3:#a89af8;
+  --em:#34d399;
+  --red:#ff4d6a;--red2:#cc2244;
+  --oxy:#38bdf8;
+  --gold:#f59e0b;
+  --text:#e4edff;--t2:#7fa4c4;--t3:#2d4560;
+  --fh:'Syne',sans-serif;--fm:'IBM Plex Mono',monospace;--fb:'Outfit',sans-serif;
+}
+html,body{min-height:100%;overflow-x:hidden}
+body{background:var(--bg);color:var(--text);font-family:var(--fb)}
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-thumb{background:rgba(255,255,255,.08);border-radius:4px}
+
+.bg-fixed{position:fixed;inset:0;z-index:0;pointer-events:none}
+.bg-orb{position:absolute;border-radius:50%;filter:blur(120px);opacity:.07}
+.bg-orb.a{width:700px;height:700px;background:#ff4d6a;top:-200px;left:-100px}
+.bg-orb.b{width:500px;height:500px;background:#ff4d6a;bottom:-150px;right:-80px}
+
+/* NAV */
+.navbar{position:sticky;top:0;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:0 32px;height:62px;background:rgba(5,9,15,.9);backdrop-filter:blur(20px);border-bottom:1px solid var(--b1)}
+.nav-brand{display:flex;align-items:center;gap:12px;text-decoration:none}
+.logo-icon{width:40px;height:40px;border-radius:11px;background:linear-gradient(135deg,rgba(255,77,106,.1),rgba(56,189,248,.1));border:1px solid rgba(255,77,106,.12);display:flex;align-items:center;justify-content:center}
+.logo-icon svg{width:22px;height:22px}
+.brand-name{font-family:var(--fh);font-size:22px;font-weight:800;letter-spacing:1px;color:var(--text)}
+.brand-name span{color:var(--v3)}
+.nav-center{display:flex;gap:6px}
+.nav-link{padding:7px 16px;border-radius:8px;font-size:13px;font-weight:500;color:var(--t2);cursor:pointer;text-decoration:none;transition:all .15s;font-family:var(--fb)}
+.nav-link:hover{color:var(--text);background:rgba(255,255,255,.04)}
+.nav-link.active{color:var(--red);background:rgba(255,77,106,.08)}
+.user-pill{display:flex;align-items:center;gap:8px;padding:6px 14px;border-radius:99px;background:rgba(255,255,255,.04);border:1px solid var(--b1);font-size:12px;cursor:pointer}
+.user-dot{width:24px;height:24px;border-radius:50%;background:linear-gradient(135deg,var(--red),var(--red2));display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700}
+
+.page-header{position:relative;z-index:1;padding:48px 48px 36px;max-width:1200px;margin:0 auto}
+.page-breadcrumb{font-size:11px;font-family:var(--fm);color:var(--t3);margin-bottom:16px}
+.page-breadcrumb a{color:var(--t2);text-decoration:none}
+.page-icon{width:56px;height:56px;border-radius:14px;background:rgba(255,77,106,.1);border:1px solid rgba(255,77,106,.15);display:flex;align-items:center;justify-content:center;font-size:26px;margin-bottom:12px}
+.page-title{font-family:var(--fh);font-size:36px;font-weight:800;margin-bottom:6px}
+.page-sub{font-size:14px;color:var(--t2)}
+
+/* BODY */
+.body-wrap{position:relative;z-index:1;max-width:1200px;margin:0 auto;padding:0 48px 64px;display:grid;grid-template-columns:380px 1fr;gap:28px;align-items:start}
+@media(max-width:900px){.body-wrap{grid-template-columns:1fr}.page-header,.body-wrap{padding-left:24px;padding-right:24px}}
+
+/* CARD */
+.card{background:var(--card);border-radius:16px;padding:24px;margin-bottom:20px;border:1px solid rgba(255,255,255,.03)}
+.card-title{font-family:var(--fh);font-size:14px;font-weight:700;color:var(--red);display:flex;align-items:center;gap:8px;margin-bottom:20px;padding-bottom:14px;border-bottom:1px solid rgba(255,255,255,.04)}
+
+/* BLOOD TYPE GRID */
+.bt-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:14px}
+.bt-chip{padding:9px 6px;border-radius:9px;border:1px solid rgba(255,255,255,.07);background:rgba(255,255,255,.03);cursor:pointer;text-align:center;transition:all .15s;font-family:var(--fm);font-size:12px;font-weight:600;color:var(--t2)}
+.bt-chip:hover,.bt-chip.active{border-color:rgba(255,77,106,.3);background:rgba(255,77,106,.1);color:var(--red)}
+
+/* FORM */
+.form-group{margin-bottom:14px}
+.form-label{font-size:10px;color:var(--t2);font-family:var(--fm);letter-spacing:.6px;margin-bottom:6px;display:block;text-transform:uppercase}
+.form-input{width:100%;padding:10px 13px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);border-radius:9px;color:var(--text);font-family:var(--fb);font-size:13px;outline:none;transition:all .18s}
+.form-input::placeholder{color:var(--t3)}
+.form-input:focus{border-color:rgba(255,77,106,.35);background:rgba(255,77,106,.04);box-shadow:0 0 0 3px rgba(255,77,106,.06)}
+.form-select{width:100%;padding:10px 13px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);border-radius:9px;color:var(--text);font-family:var(--fb);font-size:13px;outline:none;cursor:pointer;appearance:none}
+.form-select:focus{border-color:rgba(255,77,106,.35)}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+
+/* ALERT */
+.alert{padding:10px 14px;border-radius:8px;font-size:12px;margin-bottom:14px;font-family:var(--fm)}
+.alert-error{background:rgba(255,77,106,.07);border:1px solid rgba(255,77,106,.18);color:#fca5a5}
+.alert-success{background:rgba(52,211,153,.07);border:1px solid rgba(52,211,153,.18);color:#6ee7b7}
+
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;gap:7px;padding:11px 20px;border-radius:9px;font-family:var(--fh);font-size:13px;font-weight:700;cursor:pointer;border:none;transition:all .18s;text-decoration:none;letter-spacing:.3px}
+.btn:hover:not(:disabled){transform:translateY(-1px)}
+.btn-blood{background:linear-gradient(135deg,var(--red2),#6b0020);color:#fff;box-shadow:0 4px 16px rgba(255,77,106,.2)}
+.btn-ghost{background:rgba(255,255,255,.04);color:var(--t2);border:1px solid var(--b1)}
+.btn-ghost:hover{color:var(--text);border-color:rgba(255,255,255,.12)}
+.btn-sm{padding:8px 14px;font-size:12px}
+.btn-danger{background:rgba(255,77,106,.08);color:var(--red);border:1px solid rgba(255,77,106,.15)}
+.btn-oxy{background:linear-gradient(135deg,#0ea5e9,#0369a1);color:#fff}
+
+/* FILTER */
+.filter-bar{display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap}
+.filter-input{flex:1;min-width:160px;padding:9px 13px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.06);border-radius:9px;color:var(--text);font-family:var(--fb);font-size:13px;outline:none}
+.filter-input:focus{border-color:rgba(255,77,106,.3)}
+.filter-select{padding:9px 13px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.06);border-radius:9px;color:var(--t2);font-family:var(--fm);font-size:12px;outline:none;cursor:pointer}
+
+/* BLOOD BANK CARDS */
+.bb-card{background:var(--card);border-radius:14px;padding:20px;border:1px solid rgba(255,255,255,.03);margin-bottom:14px;transition:all .2s;animation:fadeUp .3s ease both}
+.bb-card:hover{border-color:rgba(255,77,106,.15);box-shadow:0 12px 32px rgba(0,0,0,.3)}
+.bb-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:12px}
+.bb-name{font-family:var(--fh);font-size:16px;font-weight:700;margin-bottom:3px}
+.bb-loc{font-size:12px;color:var(--t2);font-family:var(--fm)}
+.bb-types{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.bt-tag{font-size:10px;font-family:var(--fm);padding:3px 9px;border-radius:6px;border:1px solid rgba(255,77,106,.2);background:rgba(255,77,106,.07);color:var(--red);font-weight:700;cursor:default}
+.bt-tag.available{border-color:rgba(255,77,106,.3);background:rgba(255,77,106,.12)}
+.bt-tag.low{border-color:rgba(245,158,11,.3);background:rgba(245,158,11,.08);color:var(--gold)}
+.bt-tag.out{border-color:rgba(255,255,255,.07);background:transparent;color:var(--t3);text-decoration:line-through}
+.bb-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.bb-stat{background:rgba(255,255,255,.03);border-radius:8px;padding:10px;text-align:center}
+.bb-stat-val{font-family:var(--fh);font-size:18px;font-weight:700;color:var(--red)}
+.bb-stat-lbl{font-size:9px;color:var(--t3);font-family:var(--fm);margin-top:2px}
+.bb-actions{display:flex;gap:8px;flex-wrap:wrap}
+.badge{font-size:10px;font-family:var(--fm);padding:3px 9px;border-radius:99px;font-weight:600}
+.badge-em{background:rgba(52,211,153,.1);color:var(--em)}
+.badge-warn{background:rgba(245,158,11,.1);color:var(--gold)}
+.badge-crit{background:rgba(255,77,106,.1);color:var(--red)}
+
+/* URGENT REQUEST BANNER */
+.urgent-banner{background:linear-gradient(135deg,rgba(255,77,106,.1),rgba(255,77,106,.04));border:1px solid rgba(255,77,106,.2);border-radius:12px;padding:16px 18px;margin-bottom:20px;display:flex;align-items:center;gap:12px}
+.ub-icon{font-size:22px;flex-shrink:0}
+.ub-text{flex:1;font-size:12px;color:var(--t2);line-height:1.5}
+.ub-title{font-family:var(--fh);font-size:13px;font-weight:700;color:var(--red);margin-bottom:2px}
+
+/* EMPTY / LOADING */
+.empty-state{text-align:center;padding:48px 24px;color:var(--t3);font-family:var(--fm);font-size:13px}
+.empty-icon{font-size:40px;margin-bottom:12px;opacity:.3}
+.loading-state{text-align:center;padding:48px;color:var(--t2);font-family:var(--fm);font-size:12px}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.spin-icon{display:inline-block;animation:spin 1s linear infinite;font-size:20px}
+</style>
+</head>
+<body>
+
+<div class="bg-fixed">
+  <div class="bg-orb a"></div>
+  <div class="bg-orb b"></div>
+</div>
+
+<!-- NAVBAR -->
+<nav class="navbar">
+  <a class="nav-brand" href="index.html">
+    <div class="logo-icon">
+      <svg viewBox="0 0 28 28" fill="none"><rect x="10.5" y="2" width="7" height="24" rx="2" fill="url(#lg)"/><rect x="2" y="10.5" width="24" height="7" rx="2" fill="url(#lg)"/><polyline points="4,14 7,14 9,10 11,18 13,11 15,16.5 17,14 22,14 24,14" stroke="white" stroke-width="1.3" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity=".5"/><defs><linearGradient id="lg" x1="0" y1="0" x2="28" y2="28" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#ff4d6a"/><stop offset="100%" stop-color="#38bdf8"/></linearGradient></defs></svg>
+    </div>
+    <div class="brand-name">Rescue<span>Flow</span></div>
+  </a>
+  <div class="nav-center">
+    <a class="nav-link" href="index.html">Dashboard</a>
+    <a class="nav-link" href="oxygen.html">Oxygen</a>
+    <a class="nav-link active" href="blood.html">Blood</a>
+    <a class="nav-link" href="network.html">Network</a>
+  </div>
+  <div style="display:flex;gap:10px">
+    <div class="user-pill" onclick="doSignOut()">
+      <div class="user-dot" id="u-init">?</div>
+      <span id="u-name" style="font-family:var(--fb);font-size:12px">Guest</span>
+    </div>
+  </div>
+</nav>
+
+<!-- PAGE HEADER -->
+<div class="page-header">
+  <div class="page-breadcrumb"><a href="index.html">Dashboard</a> / Blood Banks</div>
+  <div>
+    <div class="page-icon">🩸</div>
+    <div class="page-title">Blood Banks</div>
+    <div class="page-sub">Find blood banks, check type availability, and request urgent transfers</div>
+  </div>
+</div>
+
+<!-- BODY -->
+<div class="body-wrap">
+
+  <!-- LEFT -->
+  <div>
+
+    <!-- Find Blood -->
+    <div class="card">
+      <div class="card-title">🔍 Find Blood by Type</div>
+      <div class="form-group">
+        <label class="form-label">Blood Type Needed</label>
+        <div class="bt-grid" id="search-bt-grid">
+          <div class="bt-chip" onclick="selectSearchBT(this,'A+')">A+</div>
+          <div class="bt-chip" onclick="selectSearchBT(this,'A-')">A−</div>
+          <div class="bt-chip" onclick="selectSearchBT(this,'B+')">B+</div>
+          <div class="bt-chip" onclick="selectSearchBT(this,'B-')">B−</div>
+          <div class="bt-chip" onclick="selectSearchBT(this,'AB+')">AB+</div>
+          <div class="bt-chip" onclick="selectSearchBT(this,'AB-')">AB−</div>
+          <div class="bt-chip" onclick="selectSearchBT(this,'O+')">O+</div>
+          <div class="bt-chip" onclick="selectSearchBT(this,'O-')">O−</div>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Hospital / Location</label>
+        <input id="find-loc" class="form-input" placeholder="e.g. Apollo Hospital, Chennai"/>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Units Required</label>
+          <input id="find-units" class="form-input" type="number" value="1" min="1"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Radius (km)</label>
+          <input id="find-radius" class="form-input" type="number" value="15"/>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Urgency</label>
+        <select id="find-urgency" class="form-select">
+          <option value="critical">🚨 Critical (within 1 hour)</option>
+          <option value="urgent">🟠 Urgent (within 4 hours)</option>
+          <option value="routine">🟢 Routine (planned)</option>
+        </select>
+      </div>
+      <button class="btn btn-blood" style="width:100%" onclick="findBlood()">🔍 Find Blood Banks</button>
+    </div>
+
+    <!-- Register Blood Bank -->
+    <div class="card">
+      <div class="card-title">⊕ Register Blood Bank</div>
+      <div id="form-alert"></div>
+      <div class="form-group">
+        <label class="form-label">Blood Bank Name *</label>
+        <input id="b-name" class="form-input" placeholder="e.g. Metro Blood Centre"/>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">City *</label>
+          <input id="b-city" class="form-input" placeholder="Chennai"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Pincode</label>
+          <input id="b-pin" class="form-input" placeholder="600001"/>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Full Address</label>
+        <input id="b-addr" class="form-input" placeholder="Street, Area, City"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Blood Types Available *</label>
+        <div class="bt-grid" id="reg-bt-grid">
+          <div class="bt-chip" onclick="toggleRegBT(this,'A+')">A+</div>
+          <div class="bt-chip" onclick="toggleRegBT(this,'A-')">A−</div>
+          <div class="bt-chip" onclick="toggleRegBT(this,'B+')">B+</div>
+          <div class="bt-chip" onclick="toggleRegBT(this,'B-')">B−</div>
+          <div class="bt-chip" onclick="toggleRegBT(this,'AB+')">AB+</div>
+          <div class="bt-chip" onclick="toggleRegBT(this,'AB-')">AB−</div>
+          <div class="bt-chip" onclick="toggleRegBT(this,'O+')">O+</div>
+          <div class="bt-chip" onclick="toggleRegBT(this,'O-')">O−</div>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Total Units *</label>
+          <input id="b-units" class="form-input" type="number" placeholder="200"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Delivery Radius (km)</label>
+          <input id="b-radius" class="form-input" type="number" placeholder="20"/>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Contact Number *</label>
+        <input id="b-phone" class="form-input" type="tel" placeholder="+91 9876543210"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">License / NBTC No.</label>
+        <input id="b-license" class="form-input" placeholder="Blood bank license number"/>
+      </div>
+      <button class="btn btn-blood" style="width:100%;margin-top:4px" id="breg-btn" onclick="registerBloodBank()">⊕ Register Blood Bank</button>
+    </div>
+  </div>
+
+  <!-- RIGHT -->
+  <div>
+    <!-- Urgent Alert -->
+    <div class="urgent-banner">
+      <div class="ub-icon">🚨</div>
+      <div class="ub-text">
+        <div class="ub-title">Active Emergency — O⁻ Blood Needed</div>
+        Apollo Hospital, Chennai — 2 units O⁻ required within 60 min. 1 matching bank within 8km.
+      </div>
+      <button class="btn btn-blood btn-sm" onclick="findBloodUrgent()">Respond →</button>
+    </div>
+
+    <div class="filter-bar">
+      <input class="filter-input" id="search-inp" placeholder="🔍  Search blood banks…" oninput="filterList()"/>
+      <select class="filter-select" id="bt-filter" onchange="filterList()">
+        <option value="">All Types</option>
+        <option>A+</option><option>A-</option><option>B+</option><option>B-</option>
+        <option>AB+</option><option>AB-</option><option>O+</option><option>O-</option>
+      </select>
+      <select class="filter-select" id="avail-filter" onchange="filterList()">
+        <option value="">All Status</option>
+        <option value="available">Available</option>
+        <option value="limited">Limited</option>
+        <option value="critical">Critical</option>
+      </select>
+    </div>
+
+    <div id="blood-list">
+      <div class="loading-state"><div class="spin-icon">⟳</div><br/>Loading blood banks…</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+firebase.initializeApp(FIREBASE_CONFIG);
+
+let allBanks = [];
+let searchBT = '';
+let regBTs = new Set();
+
+const user = getSession();
+if (user) {
+  const ini = (user.name||'?').split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2);
+  document.getElementById('u-init').textContent = ini;
+  document.getElementById('u-name').textContent = (user.name||user.email||'User').split(' ')[0];
+}
+function doSignOut() { if(confirm('Sign out?')) { clearSession(); firebase.auth().signOut(); window.location.href='login.html'; } }
+
+const DEMO_BANKS = [
+  { _id:'1', name:'Metro Blood Centre', city:'Chennai', address:'T. Nagar, Chennai', types:{
+    'A+':{ units:45, status:'available' }, 'A-':{ units:8, status:'available' },
+    'B+':{ units:32, status:'available' }, 'B-':{ units:3, status:'limited' },
+    'AB+':{ units:12, status:'available' }, 'AB-':{ units:0, status:'out' },
+    'O+':{ units:28, status:'available' }, 'O-':{ units:2, status:'limited' } },
+    totalUnits:130, radius:15, phone:'+91 98765 11111', license:'TN-BB-001', active:true },
+  { _id:'2', name:'Apollo Blood Bank', city:'Chennai', address:'Greams Road, Chennai', types:{
+    'A+':{ units:20, status:'available' }, 'A-':{ units:0, status:'out' },
+    'B+':{ units:18, status:'available' }, 'B-':{ units:0, status:'out' },
+    'AB+':{ units:5, status:'limited' }, 'AB-':{ units:0, status:'out' },
+    'O+':{ units:15, status:'available' }, 'O-':{ units:1, status:'critical' } },
+    totalUnits:59, radius:10, phone:'+91 98765 22222', license:'TN-BB-002', active:true },
+  { _id:'3', name:'Government Blood Bank', city:'Chennai', address:'General Hospital, Park Town', types:{
+    'A+':{ units:60, status:'available' }, 'A-':{ units:18, status:'available' },
+    'B+':{ units:55, status:'available' }, 'B-':{ units:10, status:'available' },
+    'AB+':{ units:22, status:'available' }, 'AB-':{ units:4, status:'limited' },
+    'O+':{ units:48, status:'available' }, 'O-':{ units:12, status:'available' } },
+    totalUnits:229, radius:25, phone:'+91 98765 33333', license:'TN-BB-003', active:true },
+];
+
+async function loadBanks() {
+  try {
+    const docs = await mongoFind('bloodSuppliers', { active: true }, { name: 1 });
+    allBanks = docs.length ? docs : DEMO_BANKS;
+  } catch(e) { allBanks = DEMO_BANKS; }
+  renderList(allBanks);
+}
+
+function getBankStatus(bank) {
+  const types = bank.types || {};
+  const vals = Object.values(types);
+  const available = vals.filter(t => t.status === 'available' || (typeof t === 'number' && t > 5)).length;
+  if (available >= vals.length * 0.6) return ['badge-em','Available'];
+  if (available >= 2) return ['badge-warn','Limited'];
+  return ['badge-crit','Critical'];
+}
+
+function renderList(banks) {
+  const container = document.getElementById('blood-list');
+  if (!banks.length) {
+    container.innerHTML = '<div class="empty-state"><div class="empty-icon">🩸</div>No blood banks found.</div>';
+    return;
+  }
+  container.innerHTML = banks.map((b, i) => {
+    const [statusCls, statusLabel] = getBankStatus(b);
+    const types = b.types || {};
+    const typeHTML = Object.entries(types).map(([type, info]) => {
+      const cls = info.status === 'available' ? 'available' : info.status === 'limited' ? 'low' : 'out';
+      const count = typeof info === 'object' ? info.units : info;
+      return `<span class="bt-tag ${cls}" title="${count} units">${type}</span>`;
+    }).join('');
+    return `
+    <div class="bb-card" style="animation-delay:${i*.05}s">
+      <div class="bb-header">
+        <div>
+          <div class="bb-name">${b.name}</div>
+          <div class="bb-loc">📍 ${b.address || b.city}</div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:5px;align-items:flex-end">
+          <span class="badge ${statusCls}">${statusLabel}</span>
+          ${b.license ? `<span style="font-size:9px;font-family:var(--fm);color:var(--t3)">${b.license}</span>` : ''}
+        </div>
+      </div>
+      <div class="bb-types">${typeHTML || '<span style="font-size:11px;color:var(--t3)">No types listed</span>'}</div>
+      <div class="bb-stats">
+        <div class="bb-stat"><div class="bb-stat-val">${b.totalUnits || '—'}</div><div class="bb-stat-lbl">Total Units</div></div>
+        <div class="bb-stat"><div class="bb-stat-val">${b.radius || '—'}km</div><div class="bb-stat-lbl">Delivery</div></div>
+        <div class="bb-stat"><div class="bb-stat-val">${Object.values(types).filter(t => t.status === 'available').length || '—'}</div><div class="bb-stat-lbl">Types Available</div></div>
+      </div>
+      <div class="bb-actions">
+        <a href="tel:${b.phone}" class="btn btn-blood btn-sm">📞 Call</a>
+        <button class="btn btn-ghost btn-sm" onclick="requestBlood('${b._id}','${b.name}')">⊕ Request</button>
+        <button class="btn btn-ghost btn-sm" onclick="viewOnMap('${b.city}','${b.name}')">📍 Map</button>
+        ${user ? `<button class="btn btn-danger btn-sm" onclick="deleteBank('${b._id}')">✕</button>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function filterList() {
+  const q = document.getElementById('search-inp').value.toLowerCase();
+  const bt = document.getElementById('bt-filter').value;
+  const avail = document.getElementById('avail-filter').value;
+  let filtered = allBanks.filter(b => {
+    const textMatch = (b.name + b.city + (b.address||'')).toLowerCase().includes(q);
+    const btMatch = !bt || (b.types && b.types[bt] && (b.types[bt].status !== 'out'));
+    const availMatch = !avail || getBankStatus(b)[1].toLowerCase() === avail;
+    return textMatch && btMatch && availMatch;
+  });
+  renderList(filtered);
+}
+
+function selectSearchBT(el, bt) {
+  searchBT = bt;
+  document.querySelectorAll('#search-bt-grid .bt-chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+}
+
+function toggleRegBT(el, bt) {
+  if (regBTs.has(bt)) { regBTs.delete(bt); el.classList.remove('active'); }
+  else { regBTs.add(bt); el.classList.add('active'); }
+}
+
+function findBlood() {
+  const bt = searchBT;
+  const btFilter = document.getElementById('bt-filter');
+  if (bt) btFilter.value = bt;
+  document.getElementById('blood-list').scrollIntoView({ behavior: 'smooth' });
+  filterList();
+}
+
+function findBloodUrgent() {
+  searchBT = 'O-';
+  document.querySelectorAll('#search-bt-grid .bt-chip').forEach(c => {
+    if (c.textContent === 'O−') c.classList.add('active');
+    else c.classList.remove('active');
+  });
+  findBlood();
+}
+
+function showAlert(msg, type='error') {
+  document.getElementById('form-alert').innerHTML = `<div class="alert alert-${type}">${msg}</div>`;
+}
+
+async function registerBloodBank() {
+  const name = document.getElementById('b-name').value.trim();
+  const city = document.getElementById('b-city').value.trim();
+  const units = parseInt(document.getElementById('b-units').value);
+  const phone = document.getElementById('b-phone').value.trim();
+  if (!name || !city || !units || !phone) { showAlert('⚠ Fill all required fields (marked *).'); return; }
+  if (!regBTs.size) { showAlert('⚠ Select at least one blood type.'); return; }
+
+  const btn = document.getElementById('breg-btn');
+  btn.innerHTML = '⟳ Saving…'; btn.disabled = true;
+
+  const typesObj = {};
+  regBTs.forEach(bt => { typesObj[bt] = { units: Math.floor(units / regBTs.size), status: 'available' }; });
+
+  const doc = {
+    name, city,
+    address: document.getElementById('b-addr').value.trim() || city,
+    pin: document.getElementById('b-pin').value.trim(),
+    types: typesObj, totalUnits: units,
+    radius: parseInt(document.getElementById('b-radius').value) || 20,
+    phone, license: document.getElementById('b-license').value.trim(),
+    active: true, uid: user?.uid || 'guest'
+  };
+
+  try {
+    await mongoInsertOne('bloodSuppliers', doc);
+    allBanks.unshift({ ...doc, _id: Date.now().toString() });
+    renderList(allBanks);
+    showAlert('✓ Blood bank registered!', 'success');
+    ['b-name','b-city','b-pin','b-addr','b-units','b-radius','b-phone','b-license'].forEach(id => document.getElementById(id).value = '');
+    regBTs.clear();
+    document.querySelectorAll('#reg-bt-grid .bt-chip').forEach(c => c.classList.remove('active'));
+  } catch(e) {
+    allBanks.unshift({ ...doc, _id: Date.now().toString() });
+    renderList(allBanks);
+    showAlert('✓ Saved locally (MongoDB not configured).', 'success');
+  }
+  btn.innerHTML = '⊕ Register Blood Bank'; btn.disabled = false;
+}
+
+async function deleteBank(id) {
+  if (!confirm('Remove this blood bank?')) return;
+  try { await mongoDeleteOne('bloodSuppliers', { _id: { $oid: id } }); } catch(e) {}
+  allBanks = allBanks.filter(b => b._id !== id);
+  renderList(allBanks);
+}
+
+function requestBlood(id, name) {
+  alert(`Blood request sent to: ${name}\nA coordinator will contact you shortly.`);
+}
+function viewOnMap(city, name) {
+  window.open(`https://maps.google.com/?q=${encodeURIComponent(name+', '+city)}`, '_blank');
+}
+
+loadBanks();
+</script>
+</body>
+</html>
